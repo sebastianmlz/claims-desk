@@ -1,11 +1,19 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/ClaimsApp.Api/ClaimsApp.Api.csproj" />
-    <Project Path="src/ClaimsApp.Application/ClaimsApp.Application.csproj" />
-    <Project Path="src/ClaimsApp.Domain/ClaimsApp.Domain.csproj" />
-    <Project Path="src/ClaimsApp.Infrastructure/ClaimsApp.Infrastructure.csproj" />
+  <Folder Name="/src/" />
+  <Folder Name="/src/Api/">
+    <Project Path="src/Api/ClaimsApp.Api.csproj" />
   </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/ClaimsApp.UnitTests/ClaimsApp.UnitTests.csproj" />
+  <Folder Name="/src/Application/">
+    <Project Path="src/Application/ClaimsApp.Application.csproj" />
+  </Folder>
+  <Folder Name="/src/Domain/">
+    <Project Path="src/Domain/ClaimsApp.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/">
+    <Project Path="src/Infrastructure/ClaimsApp.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/UnitTests/">
+    <Project Path="tests/UnitTests/ClaimsApp.UnitTests.csproj" />
   </Folder>
 </Solution>

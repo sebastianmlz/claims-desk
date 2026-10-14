@@ -1,7 +1,7 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\ClaimsApp.Domain\ClaimsApp.Domain.csproj" />
+    <ProjectReference Include="..\Domain\ClaimsApp.Domain.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

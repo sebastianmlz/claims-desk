@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ClaimsApp.Api/ClaimsApp.Api.csproj" />
+    <Project Path="src/ClaimsApp.Application/ClaimsApp.Application.csproj" />
+    <Project Path="src/ClaimsApp.Domain/ClaimsApp.Domain.csproj" />
+    <Project Path="src/ClaimsApp.Infrastructure/ClaimsApp.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ClaimsApp.UnitTests/ClaimsApp.UnitTests.csproj" />
+  </Folder>
+</Solution>

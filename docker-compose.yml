@@ -1,0 +1,54 @@
+services:
+  # Base de Datos: SQL Server 2022 oficial de Microsoft
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: claims-sqlserver
+    restart: unless-stopped
+    user: root
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "ClaimsSecurePassword2026!"
+      MSSQL_PID: "Express"
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'ClaimsSecurePassword2026!' -C -Q 'SELECT 1' -b || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks:
+      - claims-network
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+
+  # Backend: Web API .NET 10 LTS en contenedor optimizado
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: claims-backend-api
+    restart: unless-stopped
+    ports:
+      - "5000:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Development"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=ClaimsDb;User Id=sa;Password=ClaimsSecurePassword2026!;TrustServerCertificate=True;MultipleActiveResultSets=true;"
+      AdminApiKey: "reclamos-admin-secret-key-2026"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - claims-network
+
+networks:
+  claims-network:
+    driver: bridge
+
+volumes:
+  mssql_data:
+    name: claims_mssql_data

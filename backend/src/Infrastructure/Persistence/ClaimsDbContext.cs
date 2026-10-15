@@ -121,6 +121,7 @@ public class ClaimsDbContext : DbContext
         {
             b.ToTable("ClaimStatusHistories");
             b.HasKey(h => h.Id);
+            b.Property(h => h.Id).ValueGeneratedOnAdd();
             b.Property(h => h.Comment).HasMaxLength(1000);
 
             b.HasOne(h => h.Claim)

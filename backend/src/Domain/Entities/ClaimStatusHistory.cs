@@ -7,7 +7,7 @@ namespace ClaimsApp.Domain.Entities;
 /// </summary>
 public class ClaimStatusHistory
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; }
     public Guid ClaimId { get; set; }
     public ClaimStatusId FromStatusId { get; set; }
     public ClaimStatusId ToStatusId { get; set; }

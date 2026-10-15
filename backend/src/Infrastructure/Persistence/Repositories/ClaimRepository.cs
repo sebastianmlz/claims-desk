@@ -80,7 +80,11 @@ public class ClaimRepository : IClaimRepository
 
     public async Task UpdateAsync(Claim claim, CancellationToken cancellationToken = default)
     {
-        _context.Claims.Update(claim);
+        if (_context.Entry(claim).State == EntityState.Detached)
+        {
+            _context.Claims.Update(claim);
+        }
+
         await _context.SaveChangesAsync(cancellationToken);
     }
 

@@ -19,4 +19,5 @@ public interface IClaimRepository
     Task AddAsync(Claim claim, CancellationToken cancellationToken = default);
     Task UpdateAsync(Claim claim, CancellationToken cancellationToken = default);
     Task<bool> ExistsByFolioAsync(string folio, CancellationToken cancellationToken = default);
+    Task<Guid?> GetDefaultAdminUserIdAsync(CancellationToken cancellationToken = default);
 }

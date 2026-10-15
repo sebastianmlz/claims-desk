@@ -56,23 +56,28 @@ public class ClaimServiceTests
     }
 
     [Fact]
-    public async Task CreateClaimAsync_InvalidRequest_ShouldThrowBusinessRuleValidationException()
+    public async Task CreateClaimAsync_InvalidRequest_ShouldThrowValidationExceptionWithFieldErrors()
     {
-        // Arrange: Nombre vacío incumple las reglas
+        // Arrange: Múltiples campos con errores para validar estructura por campo
         var request = new CreateClaimRequestDto
         {
             FullName = "",
-            DocumentId = "1234567",
+            DocumentId = "",
             Email = "invalido",
             ClaimType = "Cobros",
-            Description = "Descripcion valida de mas de veinte caracteres"
+            Description = "Corta"
         };
 
         // Act
         var act = async () => await _service.CreateClaimAsync(request);
 
         // Assert
-        await act.Should().ThrowAsync<BusinessRuleValidationException>();
+        var exception = await act.Should().ThrowAsync<ClaimsApp.Application.Common.Exceptions.ValidationException>();
+        exception.Which.Errors.Should().ContainKey("fullName");
+        exception.Which.Errors.Should().ContainKey("documentId");
+        exception.Which.Errors.Should().ContainKey("email");
+        exception.Which.Errors.Should().ContainKey("description");
+
         await _repository.DidNotReceive().AddAsync(Arg.Any<Claim>(), Arg.Any<CancellationToken>());
     }
 
@@ -140,8 +145,11 @@ public class ClaimServiceTests
             DueDate = DateTime.UtcNow.AddDays(3)
         };
 
+        var adminId = Guid.NewGuid();
         _repository.GetByFolioAsync("REC-2026-000002", Arg.Any<CancellationToken>())
             .Returns(claim);
+        _repository.GetDefaultAdminUserIdAsync(Arg.Any<CancellationToken>())
+            .Returns(adminId);
 
         var request = new UpdateClaimStatusRequestDto
         {
@@ -156,7 +164,7 @@ public class ClaimServiceTests
         result.Status.Should().Be("Resuelto");
         claim.StatusId.Should().Be(ClaimStatusId.Resuelto);
         claim.ResolvedAt.Should().NotBeNull();
-        claim.StatusHistories.Should().Contain(h => h.ToStatusId == ClaimStatusId.Resuelto);
+        claim.StatusHistories.Should().Contain(h => h.ToStatusId == ClaimStatusId.Resuelto && h.ChangedByUserId == adminId);
 
         await _repository.Received(1).UpdateAsync(claim, Arg.Any<CancellationToken>());
     }

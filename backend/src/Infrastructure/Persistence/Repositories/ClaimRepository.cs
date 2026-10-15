@@ -92,4 +92,12 @@ public class ClaimRepository : IClaimRepository
     {
         return await _context.Claims.AnyAsync(c => c.Folio == folio, cancellationToken);
     }
+
+    public async Task<Guid?> GetDefaultAdminUserIdAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.Users
+            .Where(u => u.Email == "admin@reclamos.com" && u.IsActive)
+            .Select(u => (Guid?)u.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
 }

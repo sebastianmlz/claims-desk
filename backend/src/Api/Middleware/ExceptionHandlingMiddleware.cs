@@ -33,6 +33,28 @@ public class ExceptionHandlingMiddleware
 
     private async Task HandleExceptionAsync(HttpContext context, Exception exception)
     {
+        // 1. Manejo específico para errores de validación de entradas con desglose por campo (HTTP 400)
+        if (exception is ClaimsApp.Application.Common.Exceptions.ValidationException validationEx)
+        {
+            _logger.LogWarning("Errores de validación en la solicitud a {Path}: {Count} campos con errores.", 
+                context.Request.Path, validationEx.Errors.Count);
+
+            context.Response.ContentType = "application/problem+json";
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+
+            var validationProblemDetails = new HttpValidationProblemDetails(validationEx.Errors)
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Errores de Validación",
+                Detail = "Uno o más campos de la solicitud no cumplen con las reglas requeridas.",
+                Instance = context.Request.Path
+            };
+
+            var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+            await context.Response.WriteAsync(JsonSerializer.Serialize(validationProblemDetails, jsonOptions));
+            return;
+        }
+
         var (statusCode, title, detail) = exception switch
         {
             NotFoundException notFoundEx => (
@@ -45,10 +67,10 @@ public class ExceptionHandlingMiddleware
                 "Transición de Estado Inválida",
                 transitionEx.Message),
 
-            BusinessRuleValidationException validationEx => (
+            BusinessRuleValidationException ruleEx => (
                 StatusCodes.Status422UnprocessableEntity,
                 "Regla de Negocio Incumplida",
-                validationEx.Message),
+                ruleEx.Message),
 
             _ => (
                 StatusCodes.Status500InternalServerError,

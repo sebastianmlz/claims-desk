@@ -1,10 +1,12 @@
 using ClaimsApp.Application.Common;
+using ClaimsApp.Application.Common.Exceptions;
 using ClaimsApp.Application.DTOs;
 using ClaimsApp.Application.Interfaces;
 using ClaimsApp.Domain.Entities;
 using ClaimsApp.Domain.Enums;
 using ClaimsApp.Domain.Exceptions;
 using FluentValidation;
+using ValidationException = ClaimsApp.Application.Common.Exceptions.ValidationException;
 
 namespace ClaimsApp.Application.Services;
 
@@ -33,8 +35,7 @@ public class ClaimService : IClaimService
         var validationResult = await _createValidator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
         {
-            var firstError = validationResult.Errors.First().ErrorMessage;
-            throw new BusinessRuleValidationException(firstError);
+            throw new ValidationException(validationResult.Errors);
         }
 
         // 2. Parseo tipado del tipo de reclamo
@@ -174,7 +175,7 @@ public class ClaimService : IClaimService
         var validationResult = await _updateValidator.ValidateAsync(request, cancellationToken);
         if (!validationResult.IsValid)
         {
-            throw new BusinessRuleValidationException(validationResult.Errors.First().ErrorMessage);
+            throw new ValidationException(validationResult.Errors);
         }
 
         // 2. Búsqueda del reclamo existente
@@ -194,7 +195,10 @@ public class ClaimService : IClaimService
         var oldStatus = claim.StatusId;
         ClaimStatusTransitionPolicy.ValidateTransition(oldStatus, targetStatus, request.Comment);
 
-        // 5. Aplicación del cambio de estado
+        // 5. Identificación del operador administrativo para trazabilidad
+        var adminUserId = await _repository.GetDefaultAdminUserIdAsync(cancellationToken);
+
+        // 6. Aplicación del cambio de estado
         var now = DateTime.UtcNow;
         claim.StatusId = targetStatus;
 
@@ -209,6 +213,7 @@ public class ClaimService : IClaimService
             ClaimId = claim.Id,
             FromStatusId = oldStatus,
             ToStatusId = targetStatus,
+            ChangedByUserId = adminUserId,
             Comment = string.IsNullOrWhiteSpace(request.Comment) ? null : request.Comment.Trim(),
             CreatedAt = now
         });

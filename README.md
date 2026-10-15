@@ -76,13 +76,24 @@ El inicializador carga los siguientes registros de prueba:
 
 ## Ejecución del Proyecto
 
-### Backend (API .NET 10)
+### Opción 1: Con Docker Compose (Entorno completo recomendado)
+```bash
+# 1. Crear el archivo .env a partir de la plantilla si no existe
+cp .env.example .env
+
+# 2. Levantar la base de datos SQL Server 2022 y la Web API .NET 10
+docker compose up -d --build
+```
+- **API REST & Swagger:** `http://localhost:5000/swagger`
+- **SQL Server:** `localhost:1433` (Base de datos: `ClaimsDb`)
+
+### Opción 2: Localmente con .NET CLI
 ```bash
 cd backend
 dotnet restore ClaimsApp.slnx
 dotnet run --project src/Api/ClaimsApp.Api.csproj
 ```
-La API quedará accesible en `https://localhost:7001` y `http://localhost:5001`.
+La API se ejecutará en `http://localhost:5000` (con documentación interactiva en `http://localhost:5000/swagger`).
 
 ### Frontend (Next.js)
 ```bash
@@ -94,7 +105,7 @@ La aplicación web se ejecutará en `http://localhost:3000`.
 
 ---
 
-## Autenticación de Administración
+## Autenticación de Administración y Seguridad
 
 Las rutas administrativas (`/api/admin/*`) están protegidas mediante validación de clave de acceso. Se debe enviar en cada solicitud la cabecera:
 
@@ -102,7 +113,11 @@ Las rutas administrativas (`/api/admin/*`) están protegidas mediante validació
 X-Api-Key: reclamos-admin-secret-key-2026
 ```
 
-El valor de esta clave se lee desde la configuración (`appsettings.json`) y no se encuentra hardcodeado en los controladores.
+### Gestión Segura de Secretos
+- **Separación de entornos:** El archivo base `appsettings.json` mantiene `AdminApiKey: ""` vacío para evitar exponer credenciales en el repositorio.
+- **Desarrollo local:** En desarrollo con .NET CLI se carga automáticamente desde `appsettings.Development.json`.
+- **Contenedores Docker:** Se inyecta mediante la variable de entorno `ADMIN_API_KEY` definida en el archivo local `.env` (el cual está excluido de Git).
+- **Trazabilidad de Auditoría:** Toda transición de estado ejecutada a través de las rutas administrativas autorizadas queda auditada en `ClaimStatusHistories` registrando el `ChangedByUserId` correspondiente al usuario administrador del sistema (`admin@reclamos.com`).
 
 ---
 

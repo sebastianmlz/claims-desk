@@ -7,14 +7,14 @@ services:
     user: root
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "ClaimsSecurePassword2026!"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
       MSSQL_PID: "Express"
     ports:
       - "1433:1433"
     volumes:
       - mssql_data:/var/opt/mssql/data
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'ClaimsSecurePassword2026!' -C -Q 'SELECT 1' -b || exit 1"]
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P '${MSSQL_SA_PASSWORD}' -C -Q 'SELECT 1' -b || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 6
@@ -37,8 +37,8 @@ services:
       - "5000:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: "Development"
-      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=ClaimsDb;User Id=sa;Password=ClaimsSecurePassword2026!;TrustServerCertificate=True;MultipleActiveResultSets=true;"
-      AdminApiKey: "reclamos-admin-secret-key-2026"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=ClaimsDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true;"
+      AdminApiKey: ${ADMIN_API_KEY}
     depends_on:
       sqlserver:
         condition: service_healthy

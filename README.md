@@ -76,7 +76,7 @@ El inicializador carga los siguientes registros de prueba:
 
 ## Ejecución del Proyecto
 
-### Opción 1: Con Docker Compose (Entorno completo recomendado)
+### Opción 1: Base de Datos y Backend API en Docker Compose (Recomendado)
 ```bash
 # 1. Crear el archivo .env a partir de la plantilla si no existe
 cp .env.example .env
@@ -113,11 +113,11 @@ Las rutas administrativas (`/api/admin/*`) están protegidas mediante validació
 X-Api-Key: reclamos-admin-secret-key-2026
 ```
 
-### Gestión Segura de Secretos
-- **Separación de entornos:** El archivo base `appsettings.json` mantiene `AdminApiKey: ""` vacío para evitar exponer credenciales en el repositorio.
-- **Desarrollo local:** En desarrollo con .NET CLI se carga automáticamente desde `appsettings.Development.json`.
-- **Contenedores Docker:** Se inyecta mediante la variable de entorno `ADMIN_API_KEY` definida en el archivo local `.env` (el cual está excluido de Git).
-- **Trazabilidad de Auditoría:** Toda transición de estado ejecutada a través de las rutas administrativas autorizadas queda auditada en `ClaimStatusHistories` registrando el `ChangedByUserId` correspondiente al usuario administrador del sistema (`admin@reclamos.com`).
+### Gestión de Secretos y Alcance de Auditoría
+- **Separación de entornos:** El archivo base `appsettings.json` mantiene `AdminApiKey: ""` vacío para no exponer claves predeterminadas en el repositorio.
+- **Desarrollo local (CLI):** Provee una clave simulada de prueba en `appsettings.Development.json` (`reclamos-admin-secret-key-2026`) para permitir ejecutar el proyecto localmente sin configuración manual adicional.
+- **Contenedores Docker:** La clave se inyecta mediante la variable de entorno `ADMIN_API_KEY` leída desde el archivo local `.env` (excluido de Git mediante `.gitignore`, generado a partir de `.env.example`).
+- **Alcance de la Auditoría y Seguridad:** Siguiendo los requerimientos de la prueba, la autenticación por `X-Api-Key` valida la autorización a nivel de rol administrativo general. El modelo relacional en la base de datos ya cuenta con la clave foránea `ChangedByUserId` en `ClaimStatusHistories` (vinculada al usuario administrador semilla `admin@reclamos.com`), quedando 100% preparada para registrar la identidad individual del operador cuando se integre autenticación JWT (marcada como un plus en la consigna).
 
 ---
 

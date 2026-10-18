@@ -107,7 +107,6 @@ public class ClaimService : IClaimService
         {
             Folio = claim.Folio,
             FullName = claim.FullName,
-            DocumentId = claim.DocumentId,
             ClaimType = claim.ClaimType?.Code ?? claim.ClaimTypeId.ToString(),
             Status = claim.Status?.Code ?? claim.StatusId.ToString(),
             Description = claim.Description,

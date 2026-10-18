@@ -42,7 +42,7 @@ public class ClaimRepository : IClaimRepository
                 .ThenInclude(h => h.FromStatus)
             .Include(c => c.StatusHistories.OrderBy(h => h.CreatedAt))
                 .ThenInclude(h => h.ToStatus)
-            .FirstOrDefaultAsync(c => c.Folio == folio && c.Email.ToLower() == normalizedEmail, cancellationToken);
+            .FirstOrDefaultAsync(c => c.Folio == folio && c.Email == normalizedEmail, cancellationToken);
     }
 
     public async Task<(IReadOnlyList<Claim> Items, int TotalCount)> GetPagedAsync(

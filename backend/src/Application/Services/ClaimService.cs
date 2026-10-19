@@ -29,6 +29,11 @@ public class ClaimService : IClaimService
         _updateValidator = updateValidator;
     }
 
+    public Task<int> GetPublicClaimCountAsync(CancellationToken cancellationToken = default)
+    {
+        return _repository.GetTotalCountAsync(cancellationToken);
+    }
+
     public async Task<CreateClaimResponseDto> CreateClaimAsync(CreateClaimRequestDto request, CancellationToken cancellationToken = default)
     {
         // 1. Validación de entrada con FluentValidation

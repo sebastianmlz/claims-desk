@@ -17,8 +17,8 @@ public class ClaimStatusTransitionPolicyTests
     {
         // Act & Assert
         var act = () => ClaimStatusTransitionPolicy.ValidateTransition(
-            ClaimStatusId.Recibido, 
-            ClaimStatusId.EnProceso, 
+            ClaimStatusId.Recibido,
+            ClaimStatusId.EnProceso,
             comment: null);
 
         act.Should().NotThrow();
@@ -29,8 +29,8 @@ public class ClaimStatusTransitionPolicyTests
     {
         // Act & Assert
         var act = () => ClaimStatusTransitionPolicy.ValidateTransition(
-            ClaimStatusId.EnProceso, 
-            ClaimStatusId.Resuelto, 
+            ClaimStatusId.EnProceso,
+            ClaimStatusId.Resuelto,
             comment: "Se verificó la operación y se devolvieron los fondos.");
 
         act.Should().NotThrow();
@@ -41,8 +41,8 @@ public class ClaimStatusTransitionPolicyTests
     {
         // Act & Assert
         var act = () => ClaimStatusTransitionPolicy.ValidateTransition(
-            ClaimStatusId.EnProceso, 
-            ClaimStatusId.Rechazado, 
+            ClaimStatusId.EnProceso,
+            ClaimStatusId.Rechazado,
             comment: "El reclamo carece de sustento documental tras evaluación.");
 
         act.Should().NotThrow();
@@ -53,8 +53,8 @@ public class ClaimStatusTransitionPolicyTests
     {
         // Act & Assert: Rechazo directo desde Recibido permitido por normativa
         var act = () => ClaimStatusTransitionPolicy.ValidateTransition(
-            ClaimStatusId.Recibido, 
-            ClaimStatusId.Rechazado, 
+            ClaimStatusId.Recibido,
+            ClaimStatusId.Rechazado,
             comment: "Reclamo rechazado de plano por corresponder a otra entidad.");
 
         act.Should().NotThrow();
@@ -69,8 +69,8 @@ public class ClaimStatusTransitionPolicyTests
     {
         // Act: No se puede resolver directamente sin pasar por EnProceso
         var act = () => ClaimStatusTransitionPolicy.ValidateTransition(
-            ClaimStatusId.Recibido, 
-            ClaimStatusId.Resuelto, 
+            ClaimStatusId.Recibido,
+            ClaimStatusId.Resuelto,
             comment: "Resolución directa");
 
         // Assert
@@ -111,8 +111,8 @@ public class ClaimStatusTransitionPolicyTests
     {
         // Act: No se puede retroceder de estado
         var act = () => ClaimStatusTransitionPolicy.ValidateTransition(
-            ClaimStatusId.EnProceso, 
-            ClaimStatusId.Recibido, 
+            ClaimStatusId.EnProceso,
+            ClaimStatusId.Recibido,
             comment: null);
 
         // Assert
@@ -124,8 +124,8 @@ public class ClaimStatusTransitionPolicyTests
     {
         // Act: Mismo estado a mismo estado no es una transición válida
         var act = () => ClaimStatusTransitionPolicy.ValidateTransition(
-            ClaimStatusId.EnProceso, 
-            ClaimStatusId.EnProceso, 
+            ClaimStatusId.EnProceso,
+            ClaimStatusId.EnProceso,
             comment: "Mismo estado");
 
         // Assert
@@ -144,8 +144,8 @@ public class ClaimStatusTransitionPolicyTests
     {
         // Act & Assert
         var act = () => ClaimStatusTransitionPolicy.ValidateTransition(
-            ClaimStatusId.EnProceso, 
-            ClaimStatusId.Resuelto, 
+            ClaimStatusId.EnProceso,
+            ClaimStatusId.Resuelto,
             invalidComment);
 
         act.Should().Throw<BusinessRuleValidationException>()
@@ -160,8 +160,8 @@ public class ClaimStatusTransitionPolicyTests
     {
         // Act & Assert
         var act = () => ClaimStatusTransitionPolicy.ValidateTransition(
-            ClaimStatusId.EnProceso, 
-            ClaimStatusId.Rechazado, 
+            ClaimStatusId.EnProceso,
+            ClaimStatusId.Rechazado,
             invalidComment);
 
         act.Should().Throw<BusinessRuleValidationException>()
@@ -176,8 +176,8 @@ public class ClaimStatusTransitionPolicyTests
     {
         // Act & Assert
         var act = () => ClaimStatusTransitionPolicy.ValidateTransition(
-            ClaimStatusId.Recibido, 
-            ClaimStatusId.Rechazado, 
+            ClaimStatusId.Recibido,
+            ClaimStatusId.Rechazado,
             invalidComment);
 
         act.Should().Throw<BusinessRuleValidationException>()

@@ -39,8 +39,37 @@ services:
       ASPNETCORE_ENVIRONMENT: "Development"
       ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=ClaimsDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true;"
       AdminApiKey: ${ADMIN_API_KEY}
+      Jwt__Issuer: ${JWT_ISSUER}
+      Jwt__Audience: ${JWT_AUDIENCE}
+      Jwt__Secret: ${JWT_SECRET}
+      Jwt__ExpirationMinutes: ${JWT_EXPIRATION_MINUTES:-60}
     depends_on:
       sqlserver:
+        condition: service_healthy
+    networks:
+      - claims-network
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Frontend: Portal Web Next.js 16 (App Router + Tailwind CSS)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: claims-frontend-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: "http://localhost:5000/api"
+      INTERNAL_API_URL: "http://backend:8080"
+      NODE_ENV: "production"
+    depends_on:
+      backend:
         condition: service_healthy
     networks:
       - claims-network

@@ -24,14 +24,11 @@ public class ClaimsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> CreateClaim(
-        [FromBody] CreateClaimRequestDto request, 
+        [FromBody] CreateClaimRequestDto request,
         CancellationToken cancellationToken)
     {
         var response = await _claimService.CreateClaimAsync(request, cancellationToken);
-        return CreatedAtAction(
-            nameof(GetTracking), 
-            new { folio = response.Folio, email = request.Email }, 
-            response);
+        return StatusCode(StatusCodes.Status201Created, response);
     }
 
     /// <summary>
@@ -42,8 +39,8 @@ public class ClaimsController : ControllerBase
     [ProducesResponseType(typeof(ClaimTrackingResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetTracking(
-        [FromRoute] string folio, 
-        [FromQuery] string email, 
+        [FromRoute] string folio,
+        [FromQuery] string email,
         CancellationToken cancellationToken)
     {
         var response = await _claimService.GetClaimTrackingAsync(folio, email, cancellationToken);

@@ -25,6 +25,17 @@ public class ClaimServiceTests
     }
 
     [Fact]
+    public async Task GetPublicClaimCountAsync_ShouldReturnRepositoryCount()
+    {
+        _repository.GetTotalCountAsync(Arg.Any<CancellationToken>()).Returns(23);
+
+        var result = await _service.GetPublicClaimCountAsync();
+
+        result.Should().Be(23);
+        await _repository.Received(1).GetTotalCountAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task CreateClaimAsync_ValidRequest_ShouldGenerateFolioAndSave()
     {
         // Arrange

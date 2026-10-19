@@ -17,6 +17,11 @@ public class ClaimRepository : IClaimRepository
         _context = context;
     }
 
+    public Task<int> GetTotalCountAsync(CancellationToken cancellationToken = default)
+    {
+        return _context.Claims.CountAsync(cancellationToken);
+    }
+
     public async Task<Claim?> GetByFolioAsync(string folio, CancellationToken cancellationToken = default)
     {
         return await _context.Claims

@@ -65,3 +65,8 @@ dotnet_naming_symbols.private_fields.applicable_kinds = field
 dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.underscore_prefix.required_prefix = _
 dotnet_naming_style.underscore_prefix.capitalization = camel_case
+
+# EF Core generates migrations with Windows line endings and a UTF-8 BOM.
+# Keep those generated files in the format produced by the tooling.
+[**/Persistence/Migrations/*.cs]
+csharp_style_namespace_declarations = block_scoped:warning

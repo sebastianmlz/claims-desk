@@ -20,8 +20,9 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructureServices();
 
 // 3. Filtros y Controladores
-builder.Services.AddScoped<ApiKeyAuthFilter>();
 builder.Services.AddControllers();
+
+builder.Services.AddAdminJwtAuthentication(builder.Configuration);
 
 // 4. Configuración de CORS para permitir peticiones desde el frontend Next.js
 builder.Services.AddCors(options =>
@@ -34,7 +35,7 @@ builder.Services.AddCors(options =>
     });
 });
 
-// 5. Configuración de Swagger / OpenAPI con soporte para X-Api-Key
+// 5. Configuración de Swagger / OpenAPI con soporte para JWT Bearer
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -45,20 +46,12 @@ builder.Services.AddSwaggerGen(c =>
         Description = "API REST para gestión, registro y seguimiento de reclamos financieros."
     });
 
-    c.AddSecurityDefinition("ApiKey", new OpenApiSecurityScheme
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
-        Description = "Clave de administrador para endpoints protegidos. Ingrese el valor configurado en 'X-Api-Key'.",
-        Type = SecuritySchemeType.ApiKey,
-        Name = ApiKeyAuthFilter.ApiKeyHeaderName,
-        In = ParameterLocation.Header
-    });
-
-    c.AddSecurityRequirement(_ => new OpenApiSecurityRequirement
-    {
-        {
-            new OpenApiSecuritySchemeReference("ApiKey"),
-            new List<string>()
-        }
+        Description = "JWT administrativo. Ingrese 'Bearer' seguido del token obtenido en POST /api/admin/auth/login.",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT"
     });
 });
 
@@ -86,6 +79,8 @@ app.UseSwaggerUI(c =>
 // 9. Pipeline HTTP
 app.UseCors("AllowFrontend");
 
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
 app.MapGet("/", () => Results.Ok(new

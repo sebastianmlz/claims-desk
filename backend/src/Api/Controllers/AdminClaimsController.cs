@@ -1,6 +1,6 @@
-using ClaimsApp.Api.Security;
 using ClaimsApp.Application.DTOs;
 using ClaimsApp.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ClaimsApp.Api.Controllers;
@@ -8,7 +8,7 @@ namespace ClaimsApp.Api.Controllers;
 [ApiController]
 [Route("api/admin/claims")]
 [Produces("application/json")]
-[ServiceFilter(typeof(ApiKeyAuthFilter))]
+[Authorize(Policy = "AdminOnly")]
 public class AdminClaimsController : ControllerBase
 {
     private readonly IClaimService _claimService;
@@ -20,7 +20,7 @@ public class AdminClaimsController : ControllerBase
 
     /// <summary>
     /// Obtiene el listado paginado de reclamos con filtro por estado e indicador IsOverdue.
-    /// Requiere cabecera X-Api-Key.
+    /// Requiere un JWT administrativo válido.
     /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(PaginatedListDto<AdminClaimListItemDto>), StatusCodes.Status200OK)]
@@ -37,7 +37,7 @@ public class AdminClaimsController : ControllerBase
 
     /// <summary>
     /// Cambia el estado de un reclamo aplicando las reglas de transición y comentario obligatorio.
-    /// Requiere cabecera X-Api-Key.
+    /// Requiere un JWT administrativo válido.
     /// </summary>
     [HttpPatch("{folio}/status")]
     [ProducesResponseType(typeof(UpdateClaimStatusResponseDto), StatusCodes.Status200OK)]

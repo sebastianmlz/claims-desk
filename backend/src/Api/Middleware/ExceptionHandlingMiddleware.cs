@@ -36,7 +36,7 @@ public class ExceptionHandlingMiddleware
         // 1. Manejo específico para errores de validación de entradas con desglose por campo (HTTP 400)
         if (exception is ClaimsApp.Application.Common.Exceptions.ValidationException validationEx)
         {
-            _logger.LogWarning("Errores de validación en la solicitud a {Path}: {Count} campos con errores.", 
+            _logger.LogWarning("Errores de validación en la solicitud a {Path}: {Count} campos con errores.",
                 context.Request.Path, validationEx.Errors.Count);
 
             context.Response.ContentType = "application/problem+json";
@@ -84,7 +84,7 @@ public class ExceptionHandlingMiddleware
         }
         else
         {
-            _logger.LogWarning("Excepción de negocio ({StatusCode} - {Title}): {Detail} en {Path}", 
+            _logger.LogWarning("Excepción de negocio ({StatusCode} - {Title}): {Detail} en {Path}",
                 statusCode, title, detail, context.Request.Path);
         }
 

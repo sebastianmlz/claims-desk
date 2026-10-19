@@ -26,8 +26,8 @@ public class Claim
     /// Regla de negocio: Un reclamo se considera vencido si no está en estado final
     /// (Resuelto o Rechazado) y la fecha y hora actual en UTC supera la fecha límite (DueDate).
     /// </summary>
-    public bool IsOverdue => StatusId != ClaimStatusId.Resuelto && 
-                             StatusId != ClaimStatusId.Rechazado && 
+    public bool IsOverdue => StatusId != ClaimStatusId.Resuelto &&
+                             StatusId != ClaimStatusId.Rechazado &&
                              DateTime.UtcNow > DueDate;
 
     // Propiedades de navegación

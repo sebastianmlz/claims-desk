@@ -8,6 +8,7 @@ namespace ClaimsApp.Application.Interfaces;
 /// </summary>
 public interface IClaimService
 {
+    Task<int> GetPublicClaimCountAsync(CancellationToken cancellationToken = default);
     Task<CreateClaimResponseDto> CreateClaimAsync(CreateClaimRequestDto request, CancellationToken cancellationToken = default);
     Task<ClaimTrackingResponseDto> GetClaimTrackingAsync(string folio, string email, CancellationToken cancellationToken = default);
     Task<PaginatedListDto<AdminClaimListItemDto>> GetAdminClaimsAsync(string? status, int page, int pageSize, CancellationToken cancellationToken = default);

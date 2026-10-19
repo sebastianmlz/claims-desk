@@ -9,6 +9,7 @@ namespace ClaimsApp.Application.Interfaces;
 /// </summary>
 public interface IClaimRepository
 {
+    Task<int> GetTotalCountAsync(CancellationToken cancellationToken = default);
     Task<Claim?> GetByFolioAsync(string folio, CancellationToken cancellationToken = default);
     Task<Claim?> GetByFolioAndEmailAsync(string folio, string email, CancellationToken cancellationToken = default);
     Task<(IReadOnlyList<Claim> Items, int TotalCount)> GetPagedAsync(

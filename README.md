@@ -1,145 +1,122 @@
-# Mini Punto de Reclamo
+# Claims Desk
 
-Aplicación para registrar reclamos financieros, consultar su estado y gestionar su atención. Cada registro recibe un folio anual correlativo y una fecha límite de cinco días hábiles.
+A web application to register financial claims, follow their status and manage them from an admin panel. Each claim gets a sequential folio number for the year and a due date of five business days.
 
-## Tecnologías y estructura
+The interface and the API messages are in Spanish, where the app is called _Mini Punto de Reclamo_.
 
-- **Backend:** C# y .NET 10 Web API, organizada en capas de dominio, aplicación, infraestructura y API. Usa Entity Framework Core 10, SQL Server, FluentValidation, Swagger y middleware centralizado de errores RFC 7807 con registro de eventos.
-- **Frontend:** Next.js 16 con App Router, React, TypeScript y Tailwind CSS.
-- **Pruebas y calidad:** xUnit, TestServer, Vitest, Testing Library, ESLint, Prettier y `dotnet format`.
-- **Ejecución local integrada:** Docker Compose levanta SQL Server, la API y el frontend.
+## How it works
 
-```text
-backend/
-  src/Domain/          Entidades, enumeraciones y reglas del dominio
-  src/Application/     Servicios, DTOs, interfaces y validaciones
-  src/Infrastructure/  Entity Framework Core, SQL Server y repositorios
-  src/Api/             Endpoints, autenticación, Swagger y middleware
-  tests/UnitTests/     Pruebas de aplicación, API y autenticación
-frontend/
-  src/app/
-    page.tsx            Inicio; consulta el conteo agregado desde el servidor
-    reclamos/page.tsx   Registro de reclamos
-    seguimiento/page.tsx Consulta pública de estado e historial
-    admin/page.tsx      Panel de administración
-  src/components/
-    claims/             Formulario y confirmación de registro
-    tracking/           Búsqueda, resumen y línea de tiempo
-    admin/              Acceso, listado y gestión de reclamos
-  src/services/         Cliente HTTP de la API
-```
+- **Registration.** Anyone can submit a claim. The API validates it and returns the folio, the status and the due date.
+- **Tracking.** A claim can be looked up with its folio and email, and shows its current status and history. The API returns the same `404` when the folio does not exist and when the email does not match.
+- **Management.** The admin panel lists the claims by page, filters them by status and marks the overdue ones. Resolving or rejecting a claim requires a comment.
+- **History.** Every status change is stored as a new record and never edited, so the whole path of a claim can be traced.
 
-## Funcionalidad y endpoints
+## API
 
-| Método y ruta                            | Acceso               | Función                                                                        |
-| ---------------------------------------- | -------------------- | ------------------------------------------------------------------------------ |
-| `POST /api/claims`                       | Público              | Registra un reclamo y devuelve folio, estado y fechas.                         |
-| `GET /api/claims/{folio}?email=...`      | Público              | Devuelve el estado y el historial si el folio y correo coinciden.              |
-| `GET /api/claims/stats`                  | Público              | Devuelve el total agregado de reclamos, sin datos personales.                  |
-| `POST /api/admin/auth/login`             | Clave en `X-Api-Key` | Intercambia la clave administrativa por un JWT temporal.                       |
-| `GET /api/admin/claims`                  | JWT                  | Devuelve reclamos paginados, con filtro por estado e indicador de vencimiento. |
-| `PATCH /api/admin/claims/{folio}/status` | JWT                  | Cambia el estado y registra el comentario de gestión.                          |
+| Method | Path                               | Access             | What it does                                               |
+| ------ | ---------------------------------- | ------------------ | ---------------------------------------------------------- |
+| POST   | `/api/claims`                      | Public             | Registers a claim and returns its folio, status and dates  |
+| GET    | `/api/claims/{folio}?email=...`    | Public             | Status and history, if the folio and email match           |
+| GET    | `/api/claims/stats`                | Public             | Total number of claims, without personal data              |
+| POST   | `/api/admin/auth/login`            | Key in `X-Api-Key` | Exchanges the admin key for a temporary JWT                |
+| GET    | `/api/admin/claims`                | JWT                | Paginated claims, with a status filter and an overdue flag |
+| PATCH  | `/api/admin/claims/{folio}/status` | JWT                | Changes the status and saves the comment                   |
 
-La consulta pública devuelve el mismo `404` cuando el folio no existe o el correo no coincide. Las transiciones de estado respetan las reglas de negocio y requieren comentario para resolver o rechazar un reclamo.
+Errors follow RFC 7807 (`ProblemDetails`).
 
-## Requisitos
+## Design decisions
 
-- Docker Desktop con Docker Compose, o bien .NET 10 SDK, SQL Server/LocalDB, Node.js 24 y pnpm 10 para ejecutar los servicios por separado.
-- Git.
+- **Folios that never repeat.** With `MAX(Folio) + 1`, two requests at the same time can get the same number, and a `lock` inside the API does not help when there is more than one instance. Instead, `FolioSequences` keeps one counter per year, incremented in SQL Server inside a `Serializable` transaction with `UPDLOCK` and `ROWLOCK`. A unique index on `Claims.Folio` is the second barrier. `IDENTITY` would count across all years, and `SEQUENCE` would need one sequence per year. The number is reserved before the claim is inserted, so an error in between can leave a gap.
+- **Business rules outside the controllers.** The due date counts Monday to Friday in UTC. `IsOverdue` is calculated from the status and the due date, so no scheduled job has to keep it up to date. `ClaimStatusTransitionPolicy`, in the application layer, holds the allowed transitions, including rejecting a claim straight from `Recibido` (received).
+- **The home page is rendered on the server.** `/` is a Server Component that calls `GET /api/claims/stats` with `cache: "no-store"`, so the total arrives with the page and is never an old number. If the API is down, the rest of the page still works. The forms and the admin panel are Client Components because they need interactive state.
+- **Two URLs for the same API.** In Docker, Next.js reaches the API through `INTERNAL_API_URL=http://backend:8080`, while the browser uses `NEXT_PUBLIC_API_URL`.
 
-## Configuración y ejecución
+## Limitations
 
-### Docker Compose
+- The unit tests mock the folio generator. They check the application rules, but not the database locks: that needs an integration test that creates claims at the same time on a real SQL Server.
+- The admin key is shared. The JWT grants the `Admin` role but does not say who the person is, so the history records every change under a test admin user.
+- The JWT is kept in memory, so reloading the page logs the admin out.
+- Public holidays are not taken into account in the due date.
 
-En la raíz del repositorio, se copia la plantilla y levanta los servicios:
+## Stack
+
+**Backend:** C# · .NET 10 Web API · Entity Framework Core 10 · SQL Server · FluentValidation · Swagger<br>
+**Frontend:** Next.js 16 · React · TypeScript · Tailwind CSS<br>
+**Tests and tooling:** xUnit · TestServer · Vitest · Testing Library · ESLint · Prettier · Docker Compose · GitHub Actions
+
+## Running it locally
+
+With Docker:
 
 ```bash
-cp .env.example .env
+cp .env.example .env            # in PowerShell: Copy-Item .env.example .env
 docker compose up -d --build
 ```
 
-En PowerShell, el primer comando puede hacerse con `Copy-Item .env.example .env`. Los valores de `.env.example` son solo para desarrollo y evaluación; el archivo `.env` está excluido de Git.
-
-- Aplicación web: <http://localhost:3000>
-- API y Swagger: <http://localhost:5000/swagger>
+- Web app: <http://localhost:3000>
+- API and Swagger: <http://localhost:5000/swagger>
 - SQL Server: `localhost:1433`
 
-Al iniciar, la API aplica las migraciones pendientes y carga catálogos y seis reclamos de ejemplo si la base está vacía. Uno de esos reclamos está vencido. Los datos son ficticios.
+On startup, the API applies the pending migrations and, if the database is empty, loads six made-up claims, one of them overdue.
 
-Para aplicar las migraciones manualmente, con `dotnet-ef` instalado:
-
-```bash
-dotnet ef database update --project backend/src/Infrastructure/ClaimsApp.Infrastructure.csproj --startup-project backend/src/Api/ClaimsApp.Api.csproj
-```
-
-### Ejecución local por separado
-
-La configuración de desarrollo del backend usa LocalDB. Si se utiliza otra instancia de SQL Server, configura `ConnectionStrings:DefaultConnection` antes de iniciar la API.
+To run each service on its own you need the .NET 10 SDK, SQL Server or LocalDB, Node.js 24 and pnpm 10:
 
 ```bash
+# backend, uses LocalDB by default
 cd backend
 dotnet restore ClaimsApp.slnx
 dotnet run --project src/Api/ClaimsApp.Api.csproj
-```
 
-En otra terminal:
-
-```bash
+# frontend, in another terminal
 cd frontend
 pnpm install
 pnpm dev
 ```
 
-La API permite solicitudes CORS desde `http://localhost:3000` y `http://127.0.0.1:3000`. El frontend usa `NEXT_PUBLIC_API_URL` para las solicitudes del navegador.
+To use another SQL Server instance, set `ConnectionStrings:DefaultConnection`. The API accepts CORS requests from `http://localhost:3000` and `http://127.0.0.1:3000`.
 
-## Datos del servidor en la página de inicio
-
-La página `/` es un Server Component. Durante el renderizado, consulta `GET /api/claims/stats` y muestra el total agregado de reclamos. Elegí este enfoque para que la portada incluya un dato útil en su respuesta inicial sin exponer nombres, folios ni correos. La consulta usa `cache: "no-store"` para no reutilizar un conteo anterior. En Docker, Next.js llega a la API por `INTERNAL_API_URL=http://backend:8080`; en desarrollo local usa la URL pública configurada para el frontend. Si la API no responde, el resto de la portada sigue disponible.
-
-## Acceso administrativo
-
-En desarrollo local, la clave de evaluación es `reclamos-admin-secret-key-2026`. En Docker se configura mediante `ADMIN_API_KEY` en `.env`. El frontend la envía al endpoint de inicio de sesión; la API devuelve un JWT con vencimiento de 60 minutos por defecto. Las solicitudes de administración usan ese token como `Authorization: Bearer`.
-
-La clave es compartida: el JWT autoriza el rol `Admin`, pero no identifica a una persona. El historial usa el usuario administrador de prueba como responsable. En Docker, `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_SECRET` y `JWT_EXPIRATION_MINUTES` también se leen desde `.env`. Las claves y el secreto JWT de ejemplo no deben reutilizarse en un despliegue real; allí se deben configurar secretos propios y usar HTTPS.
-
-## Pruebas y formato
-
-Backend, desde la raíz:
+Migrations can also be applied by hand with `dotnet-ef`:
 
 ```bash
-dotnet test backend/ClaimsApp.slnx --verbosity normal
-dotnet format backend/ClaimsApp.slnx --verify-no-changes
+dotnet ef database update --project backend/src/Infrastructure/ClaimsApp.Infrastructure.csproj --startup-project backend/src/Api/ClaimsApp.Api.csproj
 ```
 
-El backend tiene 74 pruebas automatizadas. Cubren validaciones, cálculo del plazo, transiciones, folios, seguimiento, autenticación y autorización HTTP.
+### Admin access
 
-Frontend:
+The admin panel is at `/admin`. In local development the key is `reclamos-admin-secret-key-2026`; in Docker it comes from `ADMIN_API_KEY` in `.env`. The API exchanges it for a JWT that lasts 60 minutes by default.
+
+`JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_SECRET` and `JWT_EXPIRATION_MINUTES` are also read from `.env`. The sample values are only for local use: a real deployment needs its own secrets and HTTPS.
+
+## Tests
 
 ```bash
+# backend, from the root
+dotnet test backend/ClaimsApp.slnx --verbosity normal
+dotnet format backend/ClaimsApp.slnx --verify-no-changes
+
+# frontend
 cd frontend
-pnpm install
 pnpm test
 pnpm lint
 pnpm format:check
 pnpm build
 ```
 
-El frontend tiene 33 pruebas en 7 suites. GitHub Actions ejecuta las verificaciones de formato, análisis, pruebas y compilación de ambos proyectos.
+There are 74 tests in the backend, covering validation, due dates, transitions, folios, tracking, authentication and authorization, and 33 in the frontend. GitHub Actions runs all these checks for both projects.
 
-La generación de folios se coordina en SQL Server con transacciones `Serializable` y bloqueos `UPDLOCK, ROWLOCK` sobre `FolioSequences`. Las pruebas unitarias del servicio simulan el generador para verificar las reglas de aplicación sin depender de una instancia de SQL Server.
+## Project layout
 
-## Supuestos
+```text
+backend/
+  src/Domain/          entities, enums and domain rules
+  src/Application/     services, DTOs, interfaces and validation
+  src/Infrastructure/  Entity Framework Core, SQL Server and repositories
+  src/Api/             endpoints, authentication, Swagger and middleware
+  tests/UnitTests/     application, API and authentication tests
+frontend/
+  src/app/             home, /reclamos, /seguimiento and /admin
+  src/components/      registration, tracking and admin components
+  src/services/        HTTP client for the API
+```
 
-- El plazo se calcula en días laborables de lunes a viernes con fechas UTC. Los feriados quedan fuera de alcance.
-- El seguimiento requiere folio y correo; los errores de coincidencia devuelven una respuesta uniforme `404`.
-- El historial de cambios se conserva como registros de solo inserción para mantener la trazabilidad.
-
-## Decisiones
-
-1. **Folios bajo concurrencia:** una consulta `MAX(Folio) + 1` puede hacer que dos solicitudes obtengan el mismo número. Un `lock` dentro de la API tampoco coordinaría varias instancias. Por eso mantengo un contador por año en `FolioSequences` y lo incremento en SQL Server dentro de una transacción `Serializable`, con `UPDLOCK` y `ROWLOCK`; el índice único de `Claims.Folio` añade otra protección. `IDENTITY` sería global y con `SEQUENCE` habría que gestionar una secuencia por año. La reserva se confirma antes de insertar el reclamo, así que un error posterior puede dejar un número sin usar. Se prioriza que no se repitan folios, no que la numeración quede libre de huecos.
-2. **Servidor para la portada, cliente para la interacción:** la ruta `/` consulta `GET /api/claims/stats` como Server Component y muestra solo el total agregado. Así el servidor entrega ese dato con la página, sin una petición adicional del navegador ni exponer datos personales. En Docker usa `INTERNAL_API_URL`; las solicitudes del navegador usan `NEXT_PUBLIC_API_URL`. Los formularios y el panel son Client Components porque necesitan estado interactivo. El JWT se mantiene en memoria y se pierde al recargar; no hay persistencia de sesión.
-3. **Reglas de vencimiento y transición en el dominio:** calculo el plazo en UTC contando de lunes a viernes; los feriados quedan fuera, como permite la prueba. `IsOverdue` se deriva del estado y la fecha límite, en lugar de guardarse y requerir una tarea que la actualice. `ClaimStatusTransitionPolicy` concentra las transiciones permitidas, incluida la posibilidad de rechazar un reclamo desde `Recibido`, y el servicio agrega cada cambio al historial.
-
-Dejé fuera las cuentas individuales para operadores y el calendario de feriados. Con más tiempo, vincularía cada cambio al usuario autenticado y probaría la creación concurrente de reclamos contra una instancia real de SQL Server. Las pruebas unitarias verifican las reglas de aplicación, pero no comprueban por sí solas los bloqueos de la base de datos.
-
-Durante la prueba investigué cómo se combinan las transacciones `Serializable`, los hints `UPDLOCK`/`ROWLOCK` y la clave primaria anual de SQL Server. También tuve que separar la URL de la API que usa el navegador de la que necesita Next.js dentro de Docker. Aprendí que un test con repositorios simulados no demuestra el comportamiento de concurrencia real; para eso hace falta una prueba de integración contra SQL Server.
+More about the frontend in [frontend/README.md](frontend/README.md).
